@@ -17,7 +17,7 @@ card.get('/api/me', (req, res) => {
   if (!req.query.g) return res.json({ name: null, going: false, open: false });
   const g = find(req.query.g);
   if (!g) return notFound(res);
-  res.json({ name: guestName(g), going: g.status === 'ACCEPTED', open: false });
+  res.json({ name: guestName(g), salutation: g.salutation, fullName: g.full_name, going: g.status === 'ACCEPTED', open: false });
 });
 
 card.post('/api/rsvp', express.json({ limit: '4kb' }), (req, res) => {

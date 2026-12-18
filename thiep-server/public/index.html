@@ -168,13 +168,13 @@ body.fr .dtx{opacity:1} /* chữ ở màn mở thiệp chỉ hiện khi font đ�
 /* Hái lộc */
 .tree{position:relative;max-width:520px;margin:18px auto 0;aspect-ratio:2/1}
 .tree>svg{position:absolute;inset:0;width:100%;height:100%}
-.lx{position:absolute;width:13%;aspect-ratio:3/4.2;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% -40%;animation:sw 2.6s ease-in-out infinite alternate;transition:transform .9s ease-in,opacity .9s}
-.lx::before{content:"";position:absolute;left:50%;bottom:100%;height:var(--h);width:1.5px;background:#c9a24a}
-.lx span{position:absolute;inset:0;border-radius:6px;background:linear-gradient(160deg,#d42a31,var(--red) 60%,var(--deep));box-shadow:0 6px 12px rgba(107,11,16,.3);display:grid;place-items:center}
-.lx span::after{content:"";width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff1c4,#e8c063 55%,#a87c22)}
+.lx{position:absolute;width:13%;aspect-ratio:184/366;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% calc(-1 * var(--h));animation:sw 2.6s ease-in-out infinite alternate;transition:transform .9s ease-in,opacity .9s}
+.lx::before{content:"";position:absolute;left:50%;bottom:100%;height:var(--h);width:1.5px;margin-left:-.75px;background:#c9a24a}
+/* ảnh gốc 400x400, phần bao lì xì nằm giữa (184x366) */
+.lx span{position:absolute;inset:0;border-radius:4px;background:url(images/li-xi-2027.webp) center/217.4% auto no-repeat;box-shadow:0 6px 12px rgba(107,11,16,.3)}
 .lx.pk{animation:none;transform:translateY(160%) rotate(18deg);opacity:0;pointer-events:none}
 .lx.off{pointer-events:none;cursor:default}
-@keyframes sw{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes sw{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 .wish{max-width:420px;margin:8px auto 0;min-height:96px;display:grid;place-items:center}
 .wish div{background:#fff;border:1.5px solid var(--gold2);border-radius:14px;padding:16px 20px;font:italic 19px/1.5 Lora,serif;color:var(--red);box-shadow:0 8px 20px rgba(107,11,16,.08)}
 .btn{font:600 16px Quicksand,sans-serif;background:transparent;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:10px 22px;min-height:44px;cursor:pointer;margin-top:14px}
@@ -272,7 +272,7 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
       </figure>
     </div>
 
-    <div class="inv">Trân trọng kính mời</div>
+    <div class="inv">Trân trọng kính mời<span id="invsal"></span></div>
     <div class="who script">Họ và tên khách mời</div>
   </section>
 
@@ -336,7 +336,7 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
     <div class="tree" id="tree">
       <svg viewBox="0 0 520 260" aria-hidden="true">
         <g fill="none" stroke="#4a1e0e" stroke-linecap="round">
-          <path d="M-10 40C90 30 160 60 260 48S420 20 530 30" stroke-width="10"/>
+          <path id="boughline" d="M-10 40C90 30 160 60 260 48S420 20 530 30" stroke-width="10"/>
           <path d="M120 46c20-20 40-30 70-34M300 40c20 16 30 30 34 54M410 30c10-14 24-22 44-24M200 52c-10 20-14 40-10 60" stroke-width="5"/>
         </g>
         <g id="tb"></g>
@@ -687,15 +687,18 @@ GEST.forEach(ev=>addEventListener(ev,gestMusic,{capture:true,passive:true}));
 $('play').addEventListener('click',toggle);$('mbtn').addEventListener('click',toggle);
 
 /* Hái lộc: red envelopes hanging on a mai branch */
-const spots=[[10,14,24],[27,16,40],[44,14,22],[60,12,36],[77,9,26],[90,10,44]];
+const spots=[[9,22],[25.4,40],[41.8,22],[58.2,36],[74.6,26],[91,44]]; // [vị trí ngang %, độ dài dây]
+// độ cao của cành tại hoành độ x, để đầu dây buộc đúng vào cành
+function boughY(x){const p=$('boughline');let a=0,b=p.getTotalLength();for(let i=0;i<24;i++){const m=(a+b)/2;if(p.getPointAtLength(m).x<x)a=m;else b=m;}return p.getPointAtLength(a).y;}
 const blooms=[[60,38,16],[110,30,14],[150,22,18],[190,14,12],[230,50,16],[270,44,14],[320,52,16],[336,90,14],[380,34,18],[430,22,14],[455,8,16],[500,30,14],[30,44,12],[196,96,14]];
 $('tb').innerHTML=blooms.map(([x,y,s])=>`<use href="#mai" x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}"/>`).join('');
 const wishes=['Thưởng Tết dày cộp, lương tăng đều đều','Sức khỏe dồi dào, vạn sự như ý','Dự án suôn sẻ, deadline nhẹ tênh','Gia đạo bình an, tiếng cười rộn rã','Thăng tiến vững vàng, công danh rạng rỡ','Đồng đội gắn kết, năm mới bứt phá','Tiền vào như nước, tiền ra nhỏ giọt','Tam dương khai thái, vận may gõ cửa'];
 function hang(){
   $('tree').querySelectorAll('.lx').forEach(b=>b.remove());
-  spots.forEach(([l,t,h],i)=>{
+  spots.forEach(([l,len],i)=>{
     const b=document.createElement('button');b.type='button';b.className='lx';b.setAttribute('aria-label','Hái bao lì xì số '+(i+1));
-    b.style.cssText=`left:${l-6.5}%;top:${t+h/3.6}%;--h:${h}px;animation-delay:${-i*.4}s`;
+    // cây rộng 520x260 đơn vị; bao cao 134.5 đơn vị (13% x 520 x 366/184)
+    b.style.cssText=`left:${l-6.5}%;top:${(boughY(l*5.2)+len)/2.6}%;--h:${len/1.345}%;animation-delay:${-i*.4}s`;
     b.innerHTML='<span></span>';$('tree').appendChild(b);
   });
 }
@@ -722,14 +725,16 @@ function rsvpUI(){
   $('undo').hidden=!going;
   if(going)$('gomsg').textContent=(guestName?guestName+' ơi, ':'')+when;
 }
-function showName(n){
+function showName(n,sal,full){
   if(!n)return;guestName=n;
-  document.querySelector('.who').textContent=n;
+  // có xưng hô riêng thì để ở dòng mời, dòng dưới chỉ còn tên
+  $('invsal').textContent=sal&&full?' '+sal:'';
+  document.querySelector('.who').textContent=sal&&full?full:n;
   $('dtoname').textContent=n;$('dto').hidden=false;
 }
 async function loadMe(){
   const q=tok?'g='+encodeURIComponent(tok):(oid?'id='+encodeURIComponent(oid):'');
-  try{const j=await call('api/me'+(q?'?'+q:''));openOK=j.open;showName(j.name);going=!!j.going;}
+  try{const j=await call('api/me'+(q?'?'+q:''));openOK=j.open;showName(j.name,j.salutation,j.fullName);going=!!j.going;}
   catch(e){if(tok)$('gomsg').textContent=e.message+'. Bạn vẫn có thể xem thiệp.';}
   if(!tok&&!openOK&&!going)$('gomsg').textContent='Vui lòng mở thiệp bằng link mời riêng trong email để xác nhận.';
   rsvpUI();

@@ -81,7 +81,9 @@ test('thiệp mới: link trong thư, xác nhận lưu vào DB', async () => {
   assert.equal((await fetch(`${BASE}/thiep?g=${code}`, { redirect: 'manual' })).headers.get('location'), `/thiep/?g=${code}`);
   assert.ok(!(await call(`/thiep/?g=${code}`)).body.includes('__BASE_URL__'));
   assert.equal((await call('/thiep/images/email-cover-2.jpg')).status, 200);
-  assert.equal((await call(`/thiep/api/me?g=${code}`)).body.going, false);
+  const me = (await call(`/thiep/api/me?g=${code}`)).body;
+  assert.equal(me.going, false);
+  assert.equal(me.fullName, g.full_name);
   for (const [go, status] of [[true, 'ACCEPTED'], [false, 'REJECT']] as const) {
     assert.equal((await call('/thiep/api/rsvp', { method: 'POST', json: { g: code, go } })).status, 200);
     assert.equal((await call(`/api/admin/guests/${g.id}`)).body.status, status);
