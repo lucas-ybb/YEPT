@@ -2,7 +2,7 @@
 
 Gói thiệp tự chạy trên server riêng. Gói gồm:
 
-- Trang thiệp có cửa mở bằng con dấu, đoạn phim mở màn ngựa → mắt → dê, nhạc, đếm ngược và hái lộc.
+- Trang thiệp có cửa công nghệ mở bằng nút chip HC, đoạn phim mở màn ngựa → mắt → dê, nhạc, đếm ngược và hái lộc.
 - Nút **Xác nhận tham dự**. Khách bấm một lần là lưu lên server.
 - **Link mời riêng cho từng khách** để gửi qua email. Khách bấm vào sẽ thấy "Kính gửi + tên mình".
 - Trang **danh sách tham dự** cho ban tổ chức tại `/#danh-sach`, có mã quản trị bảo vệ.
@@ -127,7 +127,7 @@ Sửa xong mẫu email thì chạy lại `make-links.js` để tạo lại email
 
 ## Phim mở màn
 
-Mở con dấu xong, một đoạn phim toàn màn hình chạy (11 giây, có nút **Bỏ qua**): ngựa 2026 và dê 2027 đứng dưới tháp đồng hồ,
+Mở cửa xong, một đoạn phim toàn màn hình chạy (11 giây, có nút **Bỏ qua**): ngựa 2026 và dê 2027 đứng dưới tháp đồng hồ,
 kim chỉ nửa đêm, ngựa bay lên trời giữa pháo hoa, dê đội vương miện 2027. Phim hết thì mờ dần và thiệp hiện ra.
 
 Phim là file `public/images/intro.mp4` (720×1280, giữ nguyên chất lượng bản gốc, bỏ tiếng, ~3.3 MB). Thiệp phát thẳng file này, không nhúng khung Pinterest.
