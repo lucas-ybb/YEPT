@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { config, ROOT } from './config';
 import './db';
@@ -23,10 +24,14 @@ app.use('/api', api);
 app.use('/thiep', card);
 
 const pub = path.join(ROOT, 'public');
+// Gắn ?v=<giờ sửa file> vào css/js để trình duyệt và Cloudflare không dùng lại bản cũ sau khi cập nhật
+const adminHtml = fs.readFileSync(path.join(pub, 'admin.html'), 'utf8')
+  .replace(/(src|href)="(\/(?:js|css)\/[^"?]+)"/g, (_m, attr, url) => `${attr}="${url}?v=${Math.round(fs.statSync(path.join(pub, url)).mtimeMs)}"`);
+
 app.use(express.static(pub, { index: false, maxAge: 0 }));
 // link kiểu cũ /invite/:code chuyển sang thiệp mới
 app.get('/invite/:code', (req, res) => res.redirect(inviteUrl(req.params.code)));
-app.get(['/', '/login', '/admin', '/admin/*'], (_req, res) => res.sendFile(path.join(pub, 'admin.html')));
+app.get(['/', '/login', '/admin', '/admin/*'], (_req, res) => res.set('Cache-Control', 'no-cache').type('html').send(adminHtml));
 app.use((_req, res) => res.status(404).sendFile(path.join(pub, '404.html')));
 
 app.listen(config.port, () => {

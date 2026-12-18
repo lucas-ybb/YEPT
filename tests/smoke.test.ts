@@ -43,6 +43,13 @@ test('admin API yêu cầu đăng nhập; login sai bị từ chối', async () 
   assert.equal((await call('/api/auth/register', { method: 'POST', json: {} })).status, 403);
 });
 
+test('trang admin gắn phiên bản vào css/js', async () => {
+  const html = (await call('/admin')).body as string;
+  const js = /src="(\/js\/admin\.js\?v=\d+)"/.exec(html);
+  assert.ok(js);
+  assert.equal((await call(js[1])).status, 200);
+});
+
 test('CRUD khách mời + validate + trùng email + invite_code duy nhất', async () => {
   const bad = await call('/api/admin/guests', { method: 'POST', json: { full_name: '', email: 'x' } });
   assert.equal(bad.status, 422);
