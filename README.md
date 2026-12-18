@@ -67,3 +67,10 @@ Tổng khách; RSVP Accepted/Pending/Reject (số lượng + %); check-in (đã/
 ## Ghi chú bảo mật
 
 Thư viện `xlsx` (SheetJS 0.18.5 trên npm) có cảnh báo `npm audit` về file độc hại; endpoint import chỉ dành cho admin đã đăng nhập và giới hạn 5MB. Nếu cần chặt hơn, hãy thay bằng bản SheetJS CDN mới nhất.
+
+## Thiệp mời mới
+
+Thư gửi từ trang admin dẫn tới `APP_URL/thiep/?g=MÃ_MỜI` (giao diện ở `thiep-server/public`), xác nhận của khách lưu vào database của app. Chỉ cần chạy server này, không cần chạy `thiep-server/server.js`.
+
+- Nội dung thư: `thiep-server/tools/email-template.html`.
+- Ngày giờ, địa điểm trên thiệp: sửa trong `thiep-server/public/index.html`.

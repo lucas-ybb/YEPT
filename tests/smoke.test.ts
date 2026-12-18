@@ -70,6 +70,25 @@ test('luồng thư mời công khai: xem, đổi trạng thái, QR, 404', async 
   assert.equal((await call('/api/public/invite/nope')).status, 404);
 });
 
+test('thiệp mới: link trong thư, xác nhận lưu vào DB', async () => {
+  const g = (await call('/api/admin/guests?perPage=1')).body.items[0];
+  const code = g.invite_code;
+  const mail = (await call(`/api/admin/mail/preview/${g.id}`)).body;
+  assert.ok(mail.includes(`${BASE}/thiep/?g=${code}`));
+  assert.ok(!mail.includes('{{'));
+  const old = await fetch(`${BASE}/invite/${code}`, { redirect: 'manual' });
+  assert.equal(old.headers.get('location'), `${BASE}/thiep/?g=${code}`);
+  assert.equal((await fetch(`${BASE}/thiep?g=${code}`, { redirect: 'manual' })).headers.get('location'), `/thiep/?g=${code}`);
+  assert.ok(!(await call(`/thiep/?g=${code}`)).body.includes('__BASE_URL__'));
+  assert.equal((await call('/thiep/images/email-cover.jpg')).status, 200);
+  assert.equal((await call(`/thiep/api/me?g=${code}`)).body.going, false);
+  for (const [go, status] of [[true, 'ACCEPTED'], [false, 'REJECT']] as const) {
+    assert.equal((await call('/thiep/api/rsvp', { method: 'POST', json: { g: code, go } })).status, 200);
+    assert.equal((await call(`/api/admin/guests/${g.id}`)).body.status, status);
+  }
+  assert.equal((await call('/thiep/api/rsvp', { method: 'POST', json: { g: 'nope', go: true } })).status, 404);
+});
+
 test('import CSV (tiếng Việt) / JSON / XLSX: preview + commit + tự gửi mail', async () => {
   const csv = Buffer.from('﻿Họ tên,Email,Phòng ban\nBình,binh@test.com,IT\nLỗi,khong-hop-le,IT\nTrùng,BINH@test.com,HR\nĐã có,an@test.com,HR\n');
   const p = await upload('a.csv', csv);

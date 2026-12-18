@@ -3,6 +3,8 @@ import path from 'node:path';
 import { config, ROOT } from './config';
 import './db';
 import { api } from './routes/api';
+import { card } from './routes/card';
+import { inviteUrl } from './services/mail';
 import { ensureAdminSeed } from './services/auth';
 import * as queue from './services/queue';
 
@@ -18,10 +20,12 @@ app.use((_req, res, next) => {
 });
 
 app.use('/api', api);
+app.use('/thiep', card);
 
 const pub = path.join(ROOT, 'public');
 app.use(express.static(pub, { index: false, maxAge: 0 }));
-app.get('/invite/:code', (_req, res) => res.sendFile(path.join(pub, 'invite.html')));
+// link kiểu cũ /invite/:code chuyển sang thiệp mới
+app.get('/invite/:code', (req, res) => res.redirect(inviteUrl(req.params.code)));
 app.get(['/', '/login', '/admin', '/admin/*'], (_req, res) => res.sendFile(path.join(pub, 'admin.html')));
 app.use((_req, res) => res.status(404).sendFile(path.join(pub, '404.html')));
 
