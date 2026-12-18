@@ -107,11 +107,11 @@ body.fr .dtx{opacity:1} /* chữ ở màn mở thiệp chỉ hiện khi font đ�
 @keyframes rise{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes shine{0%{transform:translateX(-120%)}45%,100%{transform:translateX(120%)}}
 .hero .inv{font:700 20px Lora,serif;margin-top:10px}
-.hero .who{font-size:clamp(42px,6vw,56px);line-height:1.3;padding:0 10px;text-wrap:balance;background:linear-gradient(100deg,var(--red) 40%,#e8a317 47%,#ffd86b 50%,#e8a317 53%,var(--red) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .who{font-size:clamp(42px,6vw,56px);line-height:1.3;padding:0 10px;white-space:nowrap;background:linear-gradient(100deg,var(--red) 40%,#e8a317 47%,#ffd86b 50%,#e8a317 53%,var(--red) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .whobox.lit .who{animation:glint 2.4s linear infinite}
 @keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
 /* dây mạch quanh tên khách: tia sáng chạy từ hai mép vào giữa, giống dây ở cổng */
-.whobox{max-width:440px;margin:4px auto 0;padding:0 14px}
+.whobox{box-sizing:border-box;width:100%;min-width:0;max-width:640px;margin:4px auto 0;padding:0 14px}
 .trace{display:block;width:100%;height:auto;overflow:visible;fill:none}
 .trace.flip{transform:scaleY(-1)}
 .trace .wire{stroke:var(--gold);stroke-width:1.2;opacity:.6}
@@ -891,9 +891,15 @@ function showName(n,sal,full){
   // trên thiệp dùng Mr./Ms. thay cho Anh/Chị
   const title={'anh':'Mr.','chị':'Ms.'}[(sal||'').toLowerCase()]||sal;
   guestName=full?(title?title+' ':'')+full:n;
-  document.querySelector('.who').textContent=guestName;
+  document.querySelector('.who').textContent=guestName;fitName();
   $('dtoname').textContent=guestName;$('dto').hidden=false;
 }
+/* tên khách luôn nằm một dòng: dài hơn khung thì thu nhỏ chữ cho vừa */
+function fitName(){
+  const w=document.querySelector('.who');w.style.fontSize='';
+  if(w.scrollWidth>w.clientWidth)w.style.fontSize=Math.floor(parseFloat(getComputedStyle(w).fontSize)*(w.clientWidth-20)/(w.scrollWidth-20))+'px';
+}
+addEventListener('resize',fitName);document.fonts.ready.then(fitName);document.fonts.addEventListener('loadingdone',fitName);
 async function loadMe(){
   const q=tok?'g='+encodeURIComponent(tok):(oid?'id='+encodeURIComponent(oid):'');
   try{const j=await call('api/me'+(q?'?'+q:''));openOK=j.open;showName(j.name,j.salutation,j.fullName);going=!!j.going;}
