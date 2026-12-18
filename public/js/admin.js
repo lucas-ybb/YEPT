@@ -212,6 +212,7 @@
     const r = s.rsvp, c = s.checkIn, m = s.email;
     const stat = (cls, icon, v, l, p) => `<div class="card stat"><div class="ic ${cls}">${ic(icon)}</div><div><div class="v">${fmtNum(v)}</div><div class="l">${l}</div>${p ? `<div class="p">${p}</div>` : ''}</div></div>`;
     const rsvpParts = [{ l: t('accepted'), v: r.accepted.count, c: COLORS.ok }, { l: t('pending'), v: r.pending.count, c: COLORS.warn }, { l: t('reject'), v: r.reject.count, c: COLORS.err }];
+    const viewParts = [{ l: t('viewed_pending'), v: s.view.pending, c: COLORS.warn }, { l: t('viewed_responded'), v: s.view.responded, c: COLORS.ok }, { l: t('unseen'), v: s.view.unseen, c: COLORS.mute }];
     const chkParts = [{ l: t('checked'), v: c.checked, c: COLORS.info }, { l: t('not_checked'), v: c.notChecked, c: COLORS.mute }];
     const mailParts = [{ l: t('SENT'), v: m.sent, c: COLORS.ok }, { l: t('FAILED'), v: m.failed, c: COLORS.err }, { l: t('QUEUED'), v: m.queued, c: COLORS.warn }, { l: t('NOT_SENT'), v: m.notSent, c: COLORS.mute }];
     const noEmail = m.noEmail ? `<div style="margin-top:10px;color:var(--muted);font-size:12.5px">${t('NO_EMAIL')}: <b>${m.noEmail}</b></div>` : '';
@@ -223,10 +224,11 @@
         ${stat('warn', 'clock', r.pending.count, t('pending'), r.pending.pct + '%')}
         ${stat('err', 'x', r.reject.count, t('reject'), r.reject.pct + '%')}
       </div>
-      <div class="grid g3" style="margin-bottom:16px">
+      <div class="grid g4" style="margin-bottom:16px">
+        <div class="card"><div class="card-h"><h3>${t('mail_stats')}</h3><span class="sub">${t('sent_rate')}: ${m.sentPct}%</span></div><div class="card-b"><div class="donut-wrap meter-wrap">${donut(mailParts, m.sentPct + '%', t('SENT'))}${legend(mailParts, s.total - m.noEmail)}</div>${noEmail}</div></div>
+        <div class="card"><div class="card-h"><h3>${t('view_stats')}</h3><span class="sub">${t('view_rate')}: ${s.view.pct}%</span></div><div class="card-b"><div class="donut-wrap meter-wrap">${donut(viewParts, s.view.pending, t('viewed_pending'))}${legend(viewParts, s.total)}</div></div></div>
         <div class="card"><div class="card-h"><h3>${t('rsvp_stats')}</h3><span class="sub">${t('responded')}: ${r.responded.pct}%</span></div><div class="card-b"><div class="donut-wrap meter-wrap">${donut(rsvpParts, r.responded.pct + '%', t('responded'))}${legend(rsvpParts, s.total)}</div></div></div>
         <div class="card"><div class="card-h"><h3>${t('checkin_stats')}</h3><span class="sub">${t('accepted')}: ${c.acceptedChecked}/${c.acceptedChecked + c.acceptedNotChecked}</span></div><div class="card-b"><div class="donut-wrap meter-wrap">${donut(chkParts, c.pct + '%', t('checkin'))}${legend(chkParts, s.total)}</div></div></div>
-        <div class="card"><div class="card-h"><h3>${t('mail_stats')}</h3><span class="sub">${t('sent_rate')}: ${m.sentPct}%</span></div><div class="card-b"><div class="donut-wrap meter-wrap">${donut(mailParts, m.sentPct + '%', t('SENT'))}${legend(mailParts, s.total - m.noEmail)}</div>${noEmail}</div></div>
       </div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${ic('star')} ${t('logistics')}</h3><span class="sub">${t('logistics_hint')}</span></div>
         <div class="card-b"><div class="grid g3">${big('--ok', r.accepted.count, t('confirmed_seats'))}${big('--warn', r.accepted.count + r.pending.count, t('max_seats'))}${big('--info', c.checked, t('checked'))}</div></div></div>

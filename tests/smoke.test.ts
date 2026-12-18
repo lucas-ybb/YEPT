@@ -83,6 +83,9 @@ test('thiệp mới: link trong thư, xác nhận lưu vào DB', async () => {
   assert.equal((await call('/thiep/images/email-cover-2.jpg')).status, 200);
   const me = (await call(`/thiep/api/me?g=${code}`)).body;
   assert.equal(me.going, false);
+  const view = (await call('/api/admin/stats')).body.view;
+  assert.equal(view.pending + view.responded + view.unseen, (await call('/api/admin/stats')).body.total);
+  assert.ok(view.pct > 0);
   assert.equal(me.fullName, g.full_name);
   for (const [go, status] of [[true, 'ACCEPTED'], [false, 'REJECT']] as const) {
     assert.equal((await call('/thiep/api/rsvp', { method: 'POST', json: { g: code, go } })).status, 200);

@@ -17,6 +17,7 @@ card.get('/api/me', (req, res) => {
   if (!req.query.g) return res.json({ name: null, going: false, open: false });
   const g = find(req.query.g);
   if (!g) return notFound(res);
+  guests.markViewed(g.id);
   res.json({ name: guestName(g), salutation: g.salutation, fullName: g.full_name, going: g.status === 'ACCEPTED', open: false });
 });
 

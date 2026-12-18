@@ -69,6 +69,10 @@ export const deleteGuest = (id: number) => db.prepare('DELETE FROM guests WHERE 
 export function setStatus(id: number, status: (typeof STATUSES)[number]) {
   db.prepare("UPDATE guests SET status=?, updated_at=datetime('now') WHERE id=?").run(status, id);
 }
+// lần đầu khách mở thiệp bằng link riêng
+export function markViewed(id: number) {
+  db.prepare("UPDATE guests SET viewed_at=datetime('now') WHERE id=? AND viewed_at IS NULL").run(id);
+}
 export function setCheckIn(id: number, value: (typeof CHECK_INS)[number]) {
   db.prepare(`UPDATE guests SET check_in=?, checked_in_at = CASE WHEN ?='CHECKED_IN' THEN datetime('now') ELSE NULL END,
     updated_at=datetime('now') WHERE id=?`).run(value, value, id);

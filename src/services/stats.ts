@@ -15,6 +15,7 @@ export function getStats() {
       COALESCE(SUM(status='ACCEPTED'),0) accepted, COALESCE(SUM(status='REJECT'),0) reject, COALESCE(SUM(status='PENDING'),0) pending,
       COALESCE(SUM(check_in='CHECKED_IN'),0) checked_in,
       COALESCE(SUM(check_in='CHECKED_IN' AND status='ACCEPTED'),0) checked_in_accepted,
+      COALESCE(SUM(viewed_at IS NOT NULL AND status='PENDING'),0) viewed_pending,
       COALESCE(SUM(email IS NULL),0) no_email,
       COALESCE(SUM(email_status='SENT'),0) sent, COALESCE(SUM(email_status='FAILED'),0) failed,
       COALESCE(SUM(email_status IN ('QUEUED','SENDING')),0) queued,
@@ -28,6 +29,12 @@ export function getStats() {
       pending: { count: t.pending, pct: pct(t.pending, total) },
       reject: { count: t.reject, pct: pct(t.reject, total) },
       responded: { count: t.accepted + t.reject, pct: pct(t.accepted + t.reject, total) },
+    },
+    view: {
+      pending: t.viewed_pending, // đã mở thiệp nhưng chưa xác nhận
+      responded: t.accepted + t.reject,
+      unseen: t.pending - t.viewed_pending,
+      pct: pct(t.viewed_pending + t.accepted + t.reject, total),
     },
     checkIn: {
       checked: t.checked_in, notChecked: total - t.checked_in, pct: pct(t.checked_in, total),

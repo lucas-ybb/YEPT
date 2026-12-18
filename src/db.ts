@@ -55,3 +55,8 @@ CREATE TABLE IF NOT EXISTS email_logs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
+
+// Database tạo từ bản cũ chưa có cột này
+if (!(db.pragma('table_info(guests)') as { name: string }[]).some((c) => c.name === 'viewed_at')) {
+  db.exec('ALTER TABLE guests ADD COLUMN viewed_at TEXT');
+}
