@@ -1,0 +1,12 @@
+{
+  "name": "thiep-year-end-party-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thiệp mời Year End Party 2026 kèm lưu xác nhận tham dự",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "links": "node tools/make-links.js"
+  },
+  "engines": { "node": ">=18" }
+}

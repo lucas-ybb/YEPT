@@ -1,0 +1,64 @@
+:root{--gold:#f5d78e;--gold-2:#e0b252;--ink:#07070f;--ink-2:#14163a;--txt:#f4f3ff;--mut:#b4b2d8;--cta:#f97316;--cta-ink:#1a0b00;--violet:#7c3aed}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;color:var(--txt);font:16px/1.6 "Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(900px 600px at 15% -10%,#3b1d8f 0,transparent 60%),radial-gradient(900px 700px at 100% 20%,#5b21b6 0,transparent 55%),linear-gradient(180deg,#07070f,#0d0b26 60%,#07070f);background-attachment:fixed}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:40px 18px 80px;text-align:center}
+.loading{padding:30vh 0}
+.spin{width:28px;height:28px;border:3px solid var(--gold);border-right-color:transparent;border-radius:50%;display:inline-block;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.company{letter-spacing:.35em;text-transform:uppercase;color:var(--gold);font-weight:700;font-size:13px}
+.kicker{font-style:italic;font-weight:600;font-size:clamp(22px,4.5vw,32px);margin:28px 0 10px;color:#fff}
+.line{height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:18px auto;max-width:520px;box-shadow:0 0 12px var(--gold)}
+.guest{font-size:clamp(28px,7vw,52px);font-weight:800;line-height:1.15;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.02em;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px rgba(245,215,142,.25)}
+.sub{color:var(--mut)}
+.event{margin:44px 0 6px}
+.event h1{font-weight:800;font-size:clamp(30px,6vw,46px);margin:6px 0;color:var(--gold)}
+.slogan{margin-top:4px;color:#fff;font-weight:700;letter-spacing:.08em}
+.slogan em{display:block;font-weight:400;color:var(--mut);letter-spacing:0}
+.when{display:flex;justify-content:center;gap:0;margin:34px auto;max-width:560px;border:1px solid rgba(245,215,142,.35);border-radius:20px;background:rgba(255,255,255,.04);backdrop-filter:blur(6px);overflow:hidden}
+.when>div{flex:1;padding:18px 8px;display:flex;flex-direction:column;justify-content:center}
+.when>div+div{border-left:1px solid rgba(245,215,142,.25)}
+.when .big{font-size:clamp(34px,8vw,56px);font-weight:800;color:var(--gold);line-height:1}
+.when .lbl{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+.addr{margin:26px auto;max-width:520px}
+.addr h3,.sec h3{margin:0 0 6px;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:14px}
+.map{margin:20px auto;border-radius:18px;overflow:hidden;border:1px solid rgba(245,215,142,.3);aspect-ratio:16/10;max-height:360px}
+.map iframe{width:100%;height:100%;border:0;filter:saturate(.9)}
+.card{margin:38px auto;padding:28px 20px;border-radius:22px;border:1px solid rgba(245,215,142,.35);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:0 20px 60px -30px #000}
+.card h2{margin:0 0 6px;font-weight:700;font-size:26px;color:#fff}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btn{cursor:pointer;min-height:48px;border:1px solid var(--gold);background:transparent;color:#fff;padding:13px 24px;border-radius:99px;font:600 16px "Fira Sans",system-ui,sans-serif;transition:.2s;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{background:rgba(245,215,142,.14)}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.btn.gold{background:var(--cta);color:var(--cta-ink);border-color:transparent;box-shadow:0 10px 30px -12px var(--cta)}
+.btn.gold:hover{filter:brightness(1.08);background:var(--cta)}
+.btn[disabled]{opacity:.6;pointer-events:none}
+.qr{background:#fff;border-radius:18px;padding:12px;display:inline-block;margin:14px 0 4px;box-shadow:0 0 40px rgba(245,215,142,.3)}
+.qr img{display:block;width:210px;height:210px}
+.tick{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;background:rgba(16,185,129,.15);border:2px solid #34d399;color:#34d399}
+.tick svg,.btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tick svg{width:30px;height:30px}
+.tick.no{background:rgba(239,68,68,.12);border-color:#f87171;color:#f87171}
+.sched{max-width:520px;margin:12px auto 0;text-align:left}
+.sched .it{display:flex;gap:16px;padding:12px 0;border-bottom:1px dashed rgba(245,215,142,.25)}
+.sched .tm{width:64px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.foot{margin-top:50px;color:var(--mut);font-size:13px}
+.err{padding:30vh 0}
+.err h1{font-size:64px;margin:0;color:var(--gold)}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:10}
+.toast{background:#fff;color:#111;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:600}
+.toast.err{background:#fee2e2;color:#991b1b}
+@media (max-width:520px){.wrap{padding-top:28px}.when .big{font-size:30px}}
+@media (prefers-reduced-motion:reduce){#fx{display:none}*{animation:none!important;transition:none!important}}
+
+.count{margin:26px auto 0;max-width:520px}
+.cd-title{color:var(--mut);letter-spacing:.2em;text-transform:uppercase;font-size:12px;margin-bottom:10px}
+.cd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cd>div{border:1px solid rgba(245,215,142,.35);border-radius:14px;padding:12px 4px;background:rgba(255,255,255,.04)}
+.cd b{display:block;font:800 clamp(24px,7vw,36px)/1.1 "Fira Sans",system-ui,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.cd span{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--mut)}
+.sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;background:linear-gradient(0deg,rgba(7,7,15,.95),rgba(7,7,15,.6));backdrop-filter:blur(6px);transition:transform .25s}
+.sticky-cta.hide{transform:translateY(110%)}
+.sticky-cta .btn{width:min(420px,100%);justify-content:center}

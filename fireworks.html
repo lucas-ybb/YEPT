@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pháo hoa – Fireworks Canvas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060f; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+  /* ---------- Bảng điều khiển ---------- */
+  #panel {
+    position: fixed; top: 12px; right: 12px; width: 220px; padding: 12px 14px;
+    background: rgba(15, 18, 35, .72); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+    color: #dfe4ff; font: 13px/1.4 system-ui, sans-serif; user-select: none;
+    transition: opacity .25s, transform .25s;
+  }
+  #panel.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+  #panel h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .04em; color: #ffd98a; }
+  #panel label { display: block; margin-top: 8px; }
+  #panel label span { float: right; color: #9aa3d6; }
+  #panel input[type=range] { width: 100%; margin: 4px 0 0; accent-color: #ffb347; }
+  #panel select, #panel button {
+    width: 100%; margin-top: 8px; padding: 6px; border-radius: 6px; font: inherit;
+    background: #1b2040; color: #dfe4ff; border: 1px solid rgba(255,255,255,.15);
+  }
+  #panel button { cursor: pointer; }
+  #panel button:hover { background: #262d5a; }
+  #panel .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  #hint { position: fixed; left: 12px; bottom: 10px; color: rgba(223,228,255,.45);
+          font: 12px system-ui, sans-serif; pointer-events: none; }
+  #toggle { position: fixed; top: 12px; right: 12px; display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="panel">
+  <h3>🎆 ĐIỀU KHIỂN</h3>
+  <label>Tần suất nổ <span id="vRate"></span>
+    <input id="rate" type="range" min="0.2" max="4" step="0.1" value="1.2"></label>
+  <label>Độ rủ (willow) <span id="vDroop"></span>
+    <input id="droop" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+  <label>Mật độ hạt <span id="vDens"></span>
+    <input id="dens" type="range" min="0.4" max="1.6" step="0.1" value="1"></label>
+  <label>Màu sắc
+    <select id="palette">
+      <option value="auto">Ngẫu nhiên</option>
+      <option value="gold">Vàng ấm</option>
+      <option value="rainbow">Cầu vồng</option>
+      <option value="ice">Xanh băng</option>
+      <option value="pink">Hồng tím</option>
+      <option value="green">Xanh lục</option>
+    </select></label>
+  <div class="row"><input id="auto" type="checkbox" checked><label for="auto" style="margin:0">Tự động bắn</label></div>
+  <button id="launch">Bắn ngay</button>
+</div>
+<div id="hint">Click / chạm để nổ tại vị trí · phím H: ẩn/hiện bảng</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+ *  CẤU HÌNH & TIỆN ÍCH
+ * ===================================================================== */
+const cfg = { rate: 1.2, droop: 0.7, density: 1, palette: 'auto', auto: true };
+const MAX_PARTICLES = 3500;   // trần số hạt để giữ 60fps
+const MAX_TRAIL     = 26;     // số điểm tối đa của vệt đuôi (ring buffer)
+const TAU = Math.PI * 2;
+const rand  = (a, b) => a + Math.random() * (b - a);
+const pick  = arr => arr[(Math.random() * arr.length) | 0];
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d', { alpha: false });
+let W = 0, H = 0, S = 1;      // S: hệ số co giãn theo kích thước màn hình
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
+  S = Math.max(0.6, Math.min(1.6, Math.min(W, H) / 800));
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* =====================================================================
+ *  MÀU SẮC
+ * ===================================================================== */
+// Trả về {h, s} cho một vụ nổ theo bảng màu đang chọn
+function pickHue(pal) {
+  switch (pal) {
+    case 'gold':    return { h: rand(32, 48),   s: 70 };
+    case 'ice':     return { h: rand(185, 215), s: 65 };
+    case 'pink':    return { h: pick([rand(310, 340), rand(270, 290)]), s: 70 };
+    case 'green':   return { h: rand(100, 150), s: 60 };
+    case 'rainbow': return { h: rand(0, 360),   s: 72, rainbow: true };
+    default:        return { h: rand(0, 360),   s: 72 };
+  }
+}
+
+/* =====================================================================
+ *  HẠT (PARTICLE) + POOL
+ *  Dùng pool để tránh tạo/huỷ đối tượng liên tục (giảm GC → mượt hơn).
+ * ===================================================================== */
+class Particle {
+  constructor() { this.tx = new Float32Array(MAX_TRAIL); this.ty = new Float32Array(MAX_TRAIL); }
+  init(o) {
+    this.x = o.x; this.y = o.y; this.vx = o.vx; this.vy = o.vy;
+    this.g = o.g;                     // trọng lực riêng
+    this.drag = o.drag;               // lực cản không khí (0..1, càng nhỏ càng cản mạnh)
+    this.hue = o.hue; this.sat = o.sat; this.light = this.baseL = o.light || 80;
+    this.alpha = 1; this.decay = o.decay;   // độ mờ & tốc độ tắt (mỗi frame@60fps)
+    this.size = o.size;
+    this.trailLen = o.trail;          // độ dài vệt đuôi
+    this.droop = o.droop || 0;        // 0..1: mức "rủ" xuống sau khi nở
+    this.bloom = o.bloom || 0;        // tuổi (frame) tại đó bắt đầu rủ
+    this.warm = o.warm || 0;          // mức chuyển sang sắc cam ấm khi nguội
+    this.flicker = o.flicker || false;// lấp lánh kim tuyến cuối đời
+    this.childAt = o.childAt || 0;    // >0: nổ phân nhánh nhỏ tại tuổi này
+    this.childHue = o.hue;
+    this.age = 0; this.head = 0; this.n = 0; this.dead = false;
+    this.push();
+    return this;
+  }
+  push() {                            // ghi vị trí hiện tại vào ring buffer
+    this.head = (this.head + 1) % MAX_TRAIL;
+    this.tx[this.head] = this.x; this.ty[this.head] = this.y;
+    if (this.n < MAX_TRAIL) this.n++;
+  }
+  update(dt) {
+    this.age += dt;
+
+    // Pha "rủ": t tăng mượt 0→1 sau khi đạt đỉnh nở
+    const t = this.bloom && this.age > this.bloom ? Math.min(1, (this.age - this.bloom) / 45) : 0;
+
+    // Lực cản: nhân theo dt để độc lập tốc độ khung hình.
+    // Sau đỉnh nở, vận tốc ngang bị dập dần mạnh hơn (hdrag) → vệt cong xuống mềm.
+    const d  = Math.pow(this.drag - 0.03 * this.droop * t, dt);
+    const hd = Math.pow(this.drag - 0.045 * this.droop * t, dt);
+    this.vx *= hd;
+    this.vy *= d;
+    // Trọng lực tăng dần theo độ rủ → đường cong parabol mượt, không rơi thẳng cứng
+    this.vy += this.g * (1 + 1.2 * this.droop * t) * dt;
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.push();
+
+    // Tắt dần; hạt "rủ" tắt chậm lại nửa cuối để vệt kéo dài
+    this.alpha -= this.decay * dt * (1 + 0.8 * t);   // sau khi rủ thì tắt nhanh, chỉ rơi một đoạn ngắn
+    if (this.alpha <= 0 || this.y > H + 40) this.dead = true;
+
+    // Sắc ấm: nguội dần về cam-vàng (ember) và tối đi
+    if (this.warm) {
+      const target = 25, diff = ((target - this.hue + 540) % 360) - 180;
+      this.hue += diff * 0.02 * this.warm * t * dt;
+      this.light = this.baseL - 6 * t;
+    }
+    // Nổ nhánh nhỏ
+    if (this.childAt && this.age >= this.childAt) { this.childAt = 0; this.dead = true; miniBurst(this); }
+  }
+  draw() {
+    let a = this.alpha;
+    if (this.flicker && a < 0.5) a *= Math.random() < 0.55 ? 1 : 0.15;   // lấp lánh
+    if (a <= 0.01) return;
+    const h = this.hue | 0, s = this.sat, l = this.light | 0;
+    const n = Math.min(this.n, this.trailLen);
+
+    // Vệt đuôi: chia 3 đoạn, đoạn cũ mờ hơn và mảnh hơn
+    if (n > 1) {
+      const per = (n - 1) / 3;
+      for (let b = 0; b < 3; b++) {
+        const i0 = Math.floor(b * per), i1 = Math.min(n - 1, Math.ceil((b + 1) * per));
+        let idx = (this.head - i0 + MAX_TRAIL) % MAX_TRAIL;
+        ctx.beginPath(); ctx.moveTo(this.tx[idx], this.ty[idx]);
+        for (let i = i0 + 1; i <= i1; i++) {
+          idx = (this.head - i + MAX_TRAIL) % MAX_TRAIL;
+          ctx.lineTo(this.tx[idx], this.ty[idx]);
+        }
+        ctx.strokeStyle = `hsla(${h},${s}%,${l - b * 4}%,${(a * (0.85 - b * 0.3)).toFixed(3)})`;
+        ctx.lineWidth = this.size * (1 - b * 0.28);
+        ctx.stroke();
+      }
+    }
+    // Đầu hạt sáng (hơi trắng)
+    ctx.fillStyle = `hsla(${h},${s}%,${Math.min(95, l + 22)}%,${a.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 0.7, 0, TAU); ctx.fill();
+  }
+}
+
+const pool = [], live = [];
+function spawn(o) {
+  if (live.length >= MAX_PARTICLES) return null;
+  const p = (pool.pop() || new Particle()).init(o);
+  live.push(p); return p;
+}
+
+/* =====================================================================
+ *  LỊCH TRÌNH NỔ KẾ TIẾP (theo thời gian mô phỏng, đơn vị frame@60fps)
+ * ===================================================================== */
+const queue = [];
+const later = (frames, fn) => queue.push({ t: frames, fn });
+
+/* =====================================================================
+ *  CÁC KIỂU NỔ
+ * ===================================================================== */
+// Vector đơn vị ngẫu nhiên trên mặt cầu → chiếu xuống 2D cho cảm giác 3D tự nhiên
+function sphereDir() {
+  const z = rand(-1, 1), th = rand(0, TAU), r = Math.sqrt(1 - z * z);
+  return { x: r * Math.cos(th), y: r * Math.sin(th), z };
+}
+
+// Nổ tròn (peony) / bán cầu: hạt toả đa hướng, tốc độ & góc lệch ngẫu nhiên
+function burstSphere(x, y, col, opt) {
+  const n = Math.round(opt.count * cfg.density);
+  for (let i = 0; i < n; i++) {
+    const d = sphereDir();
+    let ux = d.x, uy = d.y;
+    if (opt.hemi) uy = -Math.abs(uy) * 0.95 - 0.1;                 // bán cầu hướng lên
+    const sp = opt.speed * S * (0.45 + 0.55 * Math.pow(Math.random(), 0.7)) * (1 + (Math.random() - .5) * .15);
+    const hue = col.rainbow ? (Math.atan2(d.y, d.x) / TAU * 360 + 360) % 360 : col.h + rand(-8, 8);
+    const p = spawn({
+      x, y, vx: ux * sp, vy: uy * sp,
+      g: 0.045 * S * opt.gMul, drag: opt.drag + rand(-0.006, 0.006),
+      hue, sat: col.s, decay: rand(opt.decay[0], opt.decay[1]),
+      size: opt.size * S, trail: opt.trail,
+      droop: cfg.droop * opt.droopMul, bloom: opt.bloom + rand(-4, 4), warm: opt.warm,
+      flicker: Math.random() < opt.flickerP,
+      childAt: Math.random() < opt.childP ? rand(opt.bloom * 0.9, opt.bloom * 1.6) : 0,
+    });
+    if (p) p.childHue = (hue + rand(-30, 30) + 360) % 360;   // màu riêng cho chùm nổ nhánh
+  }
+}
+
+// Chùm nổ nhỏ phân nhánh sinh ra từ một hạt mẹ
+function miniBurst(p) {
+  const n = 7 + ((Math.random() * 5) | 0);
+  const rot = rand(0, TAU);
+  for (let i = 0; i < n; i++) {
+    const a = rot + (i / n) * TAU + rand(-.2, .2), sp = rand(0.8, 2.0) * S;
+    spawn({
+      x: p.x, y: p.y, vx: p.vx * 0.3 + Math.cos(a) * sp, vy: p.vy * 0.3 + Math.sin(a) * sp,
+      g: 0.04 * S, drag: 0.955, hue: p.childHue, sat: 70, light: 85,
+      decay: rand(0.02, 0.032), size: 1.3 * S, trail: 7,
+      droop: cfg.droop * 0.5, bloom: 8,
+    });
+  }
+}
+
+const SHELLS = {
+  // Nổ tròn cổ điển
+  peony(x, y, col) {
+    burstSphere(x, y, col, { count: 150, speed: 6.4, drag: 0.968, gMul: 1, decay: [0.011, 0.017],
+      size: 1.8, trail: 9, bloom: 22, droopMul: 0.5, warm: 0.3, flickerP: 0.12, childP: 0.05 });
+  },
+  // Nổ bán cầu hướng lên, rơi nhẹ
+  fountain(x, y, col) {
+    burstSphere(x, y, col, { count: 130, speed: 6.8, drag: 0.966, gMul: 1.1, decay: [0.011, 0.016],
+      size: 1.8, trail: 10, bloom: 20, droopMul: 0.8, warm: 0.4, flickerP: 0.1, childP: 0.04, hemi: true });
+  },
+  // Willow: nở rộng rồi rủ xuống thành vệt vàng ấm, đuôi dài mảnh
+  willow(x, y) {
+    burstSphere(x, y, { h: pick([rand(325, 345), rand(255, 275), rand(185, 205), rand(150, 170)]), s: 68 }, { count: 170, speed: 5.4, drag: 0.972, gMul: 0.9,
+      decay: [0.013, 0.021], size: 1.3, trail: 16, bloom: 26, droopMul: 1.2, warm: 0,
+      flickerP: 0.25, childP: 0 });
+  },
+  // Phân tầng: lõi nổ → vòng ngoài → chùm nổ nhỏ kế tiếp lệch tâm
+  cascade(x, y, col) {
+    burstSphere(x, y, col, { count: 110, speed: 6.6, drag: 0.967, gMul: 1, decay: [0.012, 0.018],
+      size: 1.7, trail: 9, bloom: 22, droopMul: 0.6, warm: 0.3, flickerP: 0.1, childP: 0.35 });
+    const c2 = { h: (col.h + 160) % 360, s: 70, rainbow: false };
+    burstSphere(x, y, c2, { count: 60, speed: 3.2, drag: 0.962, gMul: 1, decay: [0.014, 0.02],
+      size: 1.5, trail: 8, bloom: 16, droopMul: 0.5, warm: 0, flickerP: 0.05, childP: 0 });
+    // Các chùm nổ nhỏ kế tiếp quanh vị trí chính
+    const k = 2 + ((Math.random() * 3) | 0);
+    for (let i = 0; i < k; i++) {
+      const ox = x + rand(-90, 90) * S, oy = y + rand(-60, 70) * S;
+      later(rand(14, 40) + i * 8, () => burstSphere(ox, oy, pickHue(cfg.palette), { count: 45, speed: 3.0,
+        drag: 0.963, gMul: 1, decay: [0.015, 0.024], size: 1.4, trail: 8, bloom: 14, droopMul: 0.8,
+        warm: 0.4, flickerP: 0.1, childP: 0 }));
+    }
+  },
+};
+const SHELL_NAMES = ['peony', 'fountain', 'willow', 'cascade', 'willow', 'cascade'];
+
+function explode(x, y, type) {
+  type = type || pick(SHELL_NAMES);
+  SHELLS[type](x, y, pickHue(cfg.palette));
+  // Chớp sáng nền ngắn khi nổ
+  flash = Math.min(0.5, flash + 0.22);
+}
+
+/* =====================================================================
+ *  TÊN LỬA (rocket) bay lên rồi nổ
+ * ===================================================================== */
+const rockets = [];
+function launch() {
+  const x = rand(W * 0.12, W * 0.88), targetY = rand(H * 0.14, H * 0.45);
+  const g = 0.12 * S, h = H - targetY;
+  rockets.push({
+    x, y: H + 5, vx: rand(-0.6, 0.6) * S, vy: -Math.sqrt(2 * g * h) * 1.04, g, targetY,
+    type: pick(SHELL_NAMES),
+  });
+}
+
+function updateRockets(dt) {
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.vy += r.g * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+    // Tia lửa đuôi tên lửa
+    for (let k = 0; k < 2; k++) spawn({
+      x: r.x, y: r.y, vx: rand(-.3, .3), vy: rand(0.3, 1.2) * S, g: 0.02, drag: 0.95,
+      hue: rand(28, 45), sat: 70, light: 82, decay: rand(0.05, 0.09), size: 1.1 * S, trail: 3 });
+    if (r.vy >= -0.6 || r.y <= r.targetY) { explode(r.x, r.y, r.type); rockets.splice(i, 1); }
+  }
+}
+
+/* =====================================================================
+ *  VÒNG LẶP CHÍNH
+ * ===================================================================== */
+let flash = 0, last = performance.now(), autoTimer = 0;
+
+function frame(now) {
+  // dt chuẩn hoá theo 60fps (=1 tại 60Hz); kẹp để tránh nhảy lớn khi tab bị treo
+  const dt = Math.min(3, (now - last) / 16.667); last = now;
+
+  // Tự động bắn theo tần suất (lần/giây), có chút ngẫu nhiên
+  if (cfg.auto) {
+    autoTimer -= dt;
+    if (autoTimer <= 0) { launch(); autoTimer = (60 / cfg.rate) * rand(0.5, 1.4); }
+  }
+
+  // Xử lý hàng đợi nổ kế tiếp
+  for (let i = queue.length - 1; i >= 0; i--) {
+    queue[i].t -= dt;
+    if (queue[i].t <= 0) { const f = queue[i].fn; queue.splice(i, 1); f(); }
+  }
+  updateRockets(dt);
+
+  // Phai nền để tạo glow/vệt mờ (không xoá hẳn)
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = `rgba(5,6,15,${Math.min(0.5, 0.2 * dt + 0.02)})`;
+  ctx.fillRect(0, 0, W, H);
+  if (flash > 0.01) {                                  // chớp sáng nhẹ toàn màn hình
+    ctx.fillStyle = `rgba(255,235,200,${(flash * 0.06).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+    flash *= Math.pow(0.85, dt);
+  }
+
+  // Cập nhật + vẽ hạt (cộng sáng 'lighter' cho hiệu ứng phát sáng)
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let i = live.length - 1; i >= 0; i--) {
+    const p = live[i];
+    p.update(dt);
+    if (p.dead) { live[i] = live[live.length - 1]; live.pop(); pool.push(p); continue; } // swap-remove
+    p.draw();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+ *  TƯƠNG TÁC & BẢNG ĐIỀU KHIỂN
+ * ===================================================================== */
+// Click / chạm: nổ ngay tại vị trí con trỏ
+canvas.addEventListener('pointerdown', e => explode(e.clientX, e.clientY));
+
+const $ = id => document.getElementById(id);
+const panel = $('panel');
+function bind(id, key, label, fmt) {
+  const el = $(id), out = $(label);
+  const apply = () => { cfg[key] = parseFloat(el.value); out.textContent = fmt(cfg[key]); };
+  el.addEventListener('input', apply); apply();
+}
+bind('rate',  'rate',    'vRate',  v => v.toFixed(1) + '/s');
+bind('droop', 'droop',   'vDroop', v => Math.round(v * 100) + '%');
+bind('dens',  'density', 'vDens',  v => '×' + v.toFixed(1));
+$('palette').addEventListener('change', e => cfg.palette = e.target.value);
+$('auto').addEventListener('change', e => cfg.auto = e.target.checked);
+$('launch').addEventListener('click', launch);
+window.addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') panel.classList.toggle('hidden'); });
+
+// Khởi động: vài quả đầu tiên
+launch(); later(25, launch); later(55, launch);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
