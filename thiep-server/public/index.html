@@ -151,7 +151,7 @@ body.fr .dtx{opacity:1} /* chữ ở màn mở thiệp chỉ hiện khi font đ�
 
 /* RSVP */
 .rsvp{background:var(--soft)}
-.big-btn{font:700 17px Quicksand,sans-serif;background:var(--red);color:#fff;border:0;border-radius:999px;padding:14px 30px;min-height:52px;cursor:pointer;margin-top:22px;display:inline-flex;align-items:center;gap:10px;box-shadow:0 8px 20px rgba(163,22,29,.25)}
+.big-btn{font:700 21px Quicksand,sans-serif;background:var(--red);color:#fff;border:0;border-radius:999px;padding:18px 40px;min-height:68px;width:min(100%,380px);justify-content:center;cursor:pointer;margin-top:22px;display:inline-flex;align-items:center;gap:10px;box-shadow:0 8px 20px rgba(163,22,29,.25)}
 .big-btn[disabled]{opacity:.6;cursor:default}
 .big-btn.done{background:#1f8a4c;color:#fff;border:0;box-shadow:0 8px 20px rgba(31,138,76,.28)}
 .nm{margin:20px auto 0;max-width:340px}
@@ -167,11 +167,11 @@ body.fr .dtx{opacity:1} /* chữ ở màn mở thiệp chỉ hiện khi font đ�
 
 /* Hái lộc */
 .tree{position:relative;max-width:520px;margin:18px auto 0;aspect-ratio:2/1}
-.tree>svg{position:absolute;inset:0;width:100%;height:100%}
-.lx{position:absolute;width:13%;aspect-ratio:184/366;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% calc(-1 * var(--h));animation:sw 2.6s ease-in-out infinite alternate;transition:transform .9s ease-in,opacity .9s}
+.tree>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lx{position:absolute;width:13%;aspect-ratio:256/466;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% calc(-1 * var(--h));animation:sw 2.6s ease-in-out infinite alternate;transition:transform .9s ease-in,opacity .9s}
 .lx::before{content:"";position:absolute;left:50%;bottom:100%;height:var(--h);width:1.5px;margin-left:-.75px;background:#c9a24a}
-/* ảnh gốc 400x400, phần bao lì xì nằm giữa (184x366) */
-.lx span{position:absolute;inset:0;border-radius:4px;background:url(images/li-xi-2027.webp) center/217.4% auto no-repeat;box-shadow:0 6px 12px rgba(107,11,16,.3)}
+.lx span{position:absolute;inset:0;border-radius:4px;background:url(images/li-xi-2027-gold.jpg) center/cover;box-shadow:0 6px 12px rgba(107,11,16,.3)}
+.lx::after{content:"";position:absolute;left:50%;bottom:calc(100% + var(--h) - 3px);width:7px;height:7px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1c4,#c9a24a 60%,#8d6518)}
 .lx.pk{animation:none;transform:translateY(160%) rotate(18deg);opacity:0;pointer-events:none}
 .lx.off{pointer-events:none;cursor:default}
 @keyframes sw{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
@@ -245,7 +245,7 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
     </svg>
     <i class="hc" aria-hidden="true"></i>
   </button>
-  <p class="dtx bot"><span id="dto" hidden>Kính gửi <b id="dtoname"></b><br></span></p>
+  <p class="dtx bot"><span id="dto" hidden>Kính gửi: <b id="dtoname"></b><br></span></p>
 </div>
 
 <div id="fall" aria-hidden="true"></div>
@@ -272,7 +272,7 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
       </figure>
     </div>
 
-    <div class="inv">Trân trọng kính mời<span id="invsal"></span></div>
+    <div class="inv">Trân trọng kính mời</div>
     <div class="who script">Họ và tên khách mời</div>
   </section>
 
@@ -317,7 +317,6 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
     <h2 style="font:700 24px Quicksand,sans-serif;margin-top:4px">Xác nhận tham gia</h2>
     <button type="button" class="big-btn" id="go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg><span id="gotx">Xác nhận tham gia</span></button>
     <p class="msg" id="gomsg" role="status"></p>
-    <button type="button" class="lnk" id="undo" hidden>Hủy xác nhận</button>
     <div class="player" id="player">
       <button type="button" id="play" aria-label="Phát nhạc"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" id="pic"><path d="M5 3l12 7-12 7z"/></svg></button>
       <div style="flex:1">
@@ -335,10 +334,9 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
     <p class="sub">Chạm vào một bao lì xì trên cành mai để hái lộc</p>
     <div class="tree" id="tree">
       <svg viewBox="0 0 520 260" aria-hidden="true">
-        <g fill="none" stroke="#4a1e0e" stroke-linecap="round">
-          <path id="boughline" d="M-10 40C90 30 160 60 260 48S420 20 530 30" stroke-width="10"/>
-          <path d="M120 46c20-20 40-30 70-34M300 40c20 16 30 30 34 54M410 30c10-14 24-22 44-24M200 52c-10 20-14 40-10 60" stroke-width="5"/>
-        </g>
+        <defs><linearGradient id="bark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a3a"/><stop offset=".45" stop-color="#5a2f1a"/><stop offset="1" stop-color="#2b1208"/></linearGradient></defs>
+        <path id="boughline" d="M-10 40C90 30 160 60 260 48S420 20 530 30" fill="none"/>
+        <g id="bough"></g>
         <g id="tb"></g>
       </svg>
     </div>
@@ -382,7 +380,7 @@ scene.pauseAnimations();
 /* Petals */
 if(!reduce){
   let h='';
-  for(let i=0;i<24;i++){const k=i%3?'mai':'dao';h+=`<i style="left:${Math.random()*100}%;--s:${9+Math.random()*9}px;--t:${10+Math.random()*9}s;--dl:${-Math.random()*16}s;--x:${(Math.random()*120-60)|0}px"><svg viewBox="-12 -12 24 24"><use href="#${k}"/></svg></i>`;}
+  for(let i=0;i<24;i++){const k=i%3?'mai':'dao';h+=`<i style="left:${Math.random()*100}%;--s:${16+Math.random()*12}px;--t:${10+Math.random()*9}s;--dl:${-Math.random()*16}s;--x:${(Math.random()*120-60)|0}px"><svg viewBox="-12 -12 24 24"><use href="#${k}" x="-12" y="-12" width="24" height="24"/></svg></i>`;}
   $('fall').innerHTML=h;
 }
 
@@ -690,15 +688,38 @@ $('play').addEventListener('click',toggle);$('mbtn').addEventListener('click',to
 const spots=[[9,22],[25.4,40],[41.8,22],[58.2,36],[74.6,26],[91,44]]; // [vị trí ngang %, độ dài dây]
 // độ cao của cành tại hoành độ x, để đầu dây buộc đúng vào cành
 function boughY(x){const p=$('boughline');let a=0,b=p.getTotalLength();for(let i=0;i<24;i++){const m=(a+b)/2;if(p.getPointAtLength(m).x<x)a=m;else b=m;}return p.getPointAtLength(a).y;}
-const blooms=[[60,38,16],[110,30,14],[150,22,18],[190,14,12],[230,50,16],[270,44,14],[320,52,16],[336,90,14],[380,34,18],[430,22,14],[455,8,16],[500,30,14],[30,44,12],[196,96,14]];
+const blooms=[[36,34,17],[52,46,13],[66,32,12],[122,22,19],[142,30,13],[178,10,16],[196,22,11],[226,54,18],[246,42,12],[300,58,13],[330,44,20],[346,56,12],[356,88,15],[398,30,14],[428,14,18],[446,4,13],[466,30,19],[484,20,12],[500,36,15],[198,92,15],[186,72,11]];
+function drawBough(){
+  const p=$('boughline'),L=p.getTotalLength(),N=60,top=[],bot=[],grain=[[],[],[]];
+  for(let i=0;i<=N;i++){
+    const d=L*i/N,a=p.getPointAtLength(Math.max(0,d-1)),b=p.getPointAtLength(Math.min(L,d+1)),c=p.getPointAtLength(d);
+    const len=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
+    const w=8.5-4.5*i/N+Math.sin(i*1.9)*.8+Math.sin(i*.7)*.6; // thuôn dần, hơi sần
+    top.push(`${(c.x-nx*w).toFixed(1)} ${(c.y-ny*w).toFixed(1)}`);
+    bot.unshift(`${(c.x+nx*w).toFixed(1)} ${(c.y+ny*w).toFixed(1)}`);
+    [-.55,0,.5].forEach((k,j)=>{const o=w*k+Math.sin(i*.9+j*2)*.9;grain[j].push(`${(c.x+nx*o).toFixed(1)} ${(c.y+ny*o).toFixed(1)}`);});
+  }
+  // nhánh con: hình nêm, gốc to ngọn nhỏ
+  const twig=(x,y,cx,cy,ex,ey,w)=>`<path d="M${x-w} ${y}Q${cx-w/2} ${cy} ${ex} ${ey}Q${cx+w/2} ${cy+w/2} ${x+w} ${y+1}Z" fill="#4a2414"/>`;
+  const leaf=(x,y,r,k)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M0 0C6-7 16-7 22 0C16 7 6 7 0 0Z" fill="#5f8f3a"/><path d="M1 0H19" stroke="#c4dc96" stroke-width=".8" fill="none"/></g>`;
+  const bud=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#f2c03a"/><path d="M${x-3} ${y+1}q3 4 6 0z" fill="#6f8f2e"/>`;
+  $('bough').innerHTML=
+    twig(122,47,140,26,192,9,4)+twig(150,28,148,20,140,12,2)+twig(300,50,330,62,356,94,4)+twig(410,33,424,12,458,2,4)+twig(200,52,184,72,198,104,3.5)+twig(46,37,48,22,66,14,2.5)+
+    `<path d="M${top.join('L')}L${bot.join('L')}Z" fill="url(#bark)"/>`+
+    grain.map((g,j)=>`<path d="M${g.join('L')}" fill="none" stroke="${j?'#1f0c05':'#b98a63'}" stroke-width="${j?1:1.2}" stroke-opacity=".55" stroke-dasharray="${9+j*7} ${5+j*3}"/>`).join('')+
+    [[92,37],[236,52],[388,34]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="3.2" fill="#2b1208"/><ellipse cx="${x}" cy="${y-.6}" rx="2.4" ry="1.4" fill="#8a5a3a"/>`).join('')+
+    [[190,11,-35,1],[140,12,-120,.8],[456,3,-10,1],[355,92,70,.9],[198,102,110,.9],[66,15,-30,.8],[262,46,-55,.9],[504,28,20,1],[330,52,35,.7],[24,38,-145,.8]].map(a=>leaf(...a)).join('')+
+    [[186,5],[136,8],[462,0],[360,97],[202,108],[72,10],[108,46],[316,55]].map(a=>bud(...a)).join('');
+}
+drawBough();
 $('tb').innerHTML=blooms.map(([x,y,s])=>`<use href="#mai" x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}"/>`).join('');
 const wishes=['Thưởng Tết dày cộp, lương tăng đều đều','Sức khỏe dồi dào, vạn sự như ý','Dự án suôn sẻ, deadline nhẹ tênh','Gia đạo bình an, tiếng cười rộn rã','Thăng tiến vững vàng, công danh rạng rỡ','Đồng đội gắn kết, năm mới bứt phá','Tiền vào như nước, tiền ra nhỏ giọt','Tam dương khai thái, vận may gõ cửa'];
 function hang(){
   $('tree').querySelectorAll('.lx').forEach(b=>b.remove());
   spots.forEach(([l,len],i)=>{
     const b=document.createElement('button');b.type='button';b.className='lx';b.setAttribute('aria-label','Hái bao lì xì số '+(i+1));
-    // cây rộng 520x260 đơn vị; bao cao 134.5 đơn vị (13% x 520 x 366/184)
-    b.style.cssText=`left:${l-6.5}%;top:${(boughY(l*5.2)+len)/2.6}%;--h:${len/1.345}%;animation-delay:${-i*.4}s`;
+    // cây rộng 520x260 đơn vị; bao cao 123 đơn vị (13% x 520 x 466/256)
+    b.style.cssText=`left:${l-6.5}%;top:${(boughY(l*5.2)+len)/2.6}%;--h:${len/1.23}%;animation-delay:${-i*.4}s`;
     b.innerHTML='<span></span>';$('tree').appendChild(b);
   });
 }
@@ -717,20 +738,19 @@ $('tree').addEventListener('click',e=>{
 const qs=new URLSearchParams(location.search);
 const tok=/^[A-Za-z0-9_-]{6,40}$/.test(qs.get('g')||'')?qs.get('g'):null;
 let oid=localStorage.getItem('rsvp-id'),going=false,guestName=null,openOK=true;
-const when='Hẹn gặp bạn lúc 17:00 ngày 08/01/2027!';
 async function call(url,opt){const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Lỗi kết nối');return j;}
 function rsvpUI(){
   $('go').classList.toggle('done',going);
   $('gotx').textContent=going?'Đã xác nhận tham gia':'Xác nhận tham gia';
-  $('undo').hidden=!going;
-  if(going)$('gomsg').textContent=(guestName?guestName+' ơi, ':'')+when;
+  if(going){$('gomsg').textContent='';document.querySelector('a[href="#rsvp"]').lastChild.textContent='Đã xác nhận tham gia';}
 }
 function showName(n,sal,full){
-  if(!n)return;guestName=n;
-  // có xưng hô riêng thì để ở dòng mời, dòng dưới chỉ còn tên
-  $('invsal').textContent=sal&&full?' '+sal:'';
-  document.querySelector('.who').textContent=sal&&full?full:n;
-  $('dtoname').textContent=n;$('dto').hidden=false;
+  if(!n)return;
+  // trên thiệp dùng Mr./Ms. thay cho Anh/Chị
+  const title={'anh':'Mr.','chị':'Ms.'}[(sal||'').toLowerCase()]||sal;
+  guestName=full?(title?title+' ':'')+full:n;
+  document.querySelector('.who').textContent=guestName;
+  $('dtoname').textContent=guestName;$('dto').hidden=false;
 }
 async function loadMe(){
   const q=tok?'g='+encodeURIComponent(tok):(oid?'id='+encodeURIComponent(oid):'');
@@ -739,18 +759,17 @@ async function loadMe(){
   if(!tok&&!openOK&&!going)$('gomsg').textContent='Vui lòng mở thiệp bằng link mời riêng trong email để xác nhận.';
   rsvpUI();
 }
-async function save(go){
-  const body={go};
+async function save(){
+  const body={go:true};
   if(tok)body.g=tok;else if(oid)body.id=oid;else{$('gomsg').textContent='Vui lòng mở thiệp bằng link mời trong email để xác nhận.';return;}
   $('go').disabled=true;$('gomsg').textContent='Đang gửi...';
   try{const j=await call('api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(j.id){oid=j.id;localStorage.setItem('rsvp-id',oid);}
-    going=j.going;if(j.name&&!guestName)showName(j.name);rsvpUI();if(!go)$('gomsg').textContent='Đã hủy xác nhận.';}
+    going=j.going;if(j.name&&!guestName)showName(j.name);rsvpUI();}
   catch(e){$('gomsg').textContent=e.message==='Failed to fetch'?'Không kết nối được máy chủ, bạn thử lại nhé.':e.message;}
   $('go').disabled=false;
 }
-$('go').addEventListener('click',()=>{if(!going)save(true);});
-$('undo').addEventListener('click',()=>save(false));
+$('go').addEventListener('click',()=>{if(!going)save();});
 loadMe();
 
 /* Dashboard: /#danh-sach, cần mã quản trị */
