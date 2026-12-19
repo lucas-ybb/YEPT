@@ -7,16 +7,17 @@ import { Guest } from '../types';
 export const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-export const inviteUrl = (code: string) => `${config.appUrl}/thiep/?g=${encodeURIComponent(code)}`;
+// Link mời riêng: https://yep.hachitechsolution.com/nguyen-van-an
+export const inviteUrl = (g: Pick<Guest, 'slug'>) => `${config.appUrl}/${encodeURIComponent(g.slug)}`;
 
 export const guestName = (g: Pick<Guest, 'full_name' | 'salutation'>) => [g.salutation, g.full_name].filter(Boolean).join(' ');
 
 // Mẫu thư đi cùng thiệp; muốn đổi nội dung thư thì sửa file này
 const TEMPLATE = path.join(ROOT, 'thiep-server', 'tools', 'email-template.html');
 
-export function renderInvitation(guest: Pick<Guest, 'full_name' | 'salutation' | 'invite_code'>) {
+export function renderInvitation(guest: Pick<Guest, 'full_name' | 'salutation' | 'slug'>) {
   const name = guestName(guest) || 'Anh/Chị/Bạn';
-  const link = inviteUrl(guest.invite_code);
+  const link = inviteUrl(guest);
   const vars: Record<string, string> = { TEN: name, LINK: link, BASE_URL: `${config.appUrl}/thiep` };
   const html = fs.readFileSync(TEMPLATE, 'utf8').replace(/\{\{(TEN|LINK|BASE_URL)\}\}/g, (_m, k) => esc(vars[k]));
   const subject = /<title>(.*?)<\/title>/.exec(html)?.[1] ?? `Thư mời tham gia ${config.event.name}`;

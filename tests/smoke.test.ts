@@ -81,13 +81,18 @@ test('thiệp mới: link trong thư, xác nhận lưu vào DB', async () => {
   const g = (await call('/api/admin/guests?perPage=1')).body.items[0];
   const code = g.invite_code;
   const mail = (await call(`/api/admin/mail/preview/${g.id}`)).body;
-  assert.ok(mail.includes(`${BASE}/thiep/?g=${code}`));
+  assert.match(g.slug, /^[a-z0-9-]+$/);
+  assert.ok(mail.includes(`${BASE}/${g.slug}"`));
   assert.ok(!mail.includes('{{'));
   const old = await fetch(`${BASE}/invite/${code}`, { redirect: 'manual' });
-  assert.equal(old.headers.get('location'), `${BASE}/thiep/?g=${code}`);
+  assert.equal(old.headers.get('location'), `${BASE}/${g.slug}`);
+  const page = (await call(`/${g.slug}`)).body as string;
+  assert.ok(page.includes(`window.__G__=${JSON.stringify(code)}`));
+  assert.ok(page.includes("call('/thiep/api/me") && page.includes('src="/thiep/images/'));
+  assert.equal((await call('/khong-co-khach-nay')).status, 404);
   assert.equal((await fetch(`${BASE}/thiep?g=${code}`, { redirect: 'manual' })).headers.get('location'), `/thiep/?g=${code}`);
   assert.ok(!(await call(`/thiep/?g=${code}`)).body.includes('__BASE_URL__'));
-  assert.equal((await call('/thiep/images/email-cover-2.jpg')).status, 200);
+  assert.equal((await call('/thiep/images/email-cover-3.jpg')).status, 200);
   const me = (await call(`/thiep/api/me?g=${code}`)).body;
   assert.equal(me.going, false);
   const view = (await call('/api/admin/stats')).body.view;
@@ -101,7 +106,7 @@ test('thiệp mới: link trong thư, xác nhận lưu vào DB', async () => {
   assert.equal((await call('/thiep/api/rsvp', { method: 'POST', json: { g: 'nope', go: true } })).status, 404);
 });
 
-test('import CSV (tiếng Việt) / JSON / XLSX: preview + commit + tự gửi mail', async () => {
+test('import CSV (tiếng Việt) / JSON / XLSX: preview + commit, không tự gửi mail', async () => {
   const csv = Buffer.from('﻿Họ tên,Email,Phòng ban\nBình,binh@test.com,IT\nLỗi,khong-hop-le,IT\nTrùng,BINH@test.com,HR\nĐã có,an@test.com,HR\n');
   const p = await upload('a.csv', csv);
   assert.deepEqual([p.body.summary.ok, p.body.summary.error, p.body.summary.duplicate], [1, 1, 2]);
@@ -117,22 +122,24 @@ test('import CSV (tiếng Việt) / JSON / XLSX: preview + commit + tự gửi m
   assert.equal((await upload('a.xls', xs)).body.summary.ok, 1);
   assert.equal((await upload('a.txt', csv)).status, 400);
 
-  const commit = await call('/api/admin/import/commit', { method: 'POST', json: { rows: [...p.body.rawRows, ...(await upload('a.json', json)).body.rawRows], autoSend: true } });
+  const commit = await call('/api/admin/import/commit', { method: 'POST', json: { rows: [...p.body.rawRows, ...(await upload('a.json', json)).body.rawRows] } });
   assert.equal(commit.body.created, 3); // Bình, Cường, Không mail
-  assert.equal(commit.body.mail.queued, 2);
-  assert.equal(commit.body.mail.skippedNoEmail, 1);
+  assert.equal(commit.body.mail.queued, 0); // import không tự gửi thư
   await waitFor(async () => !(await call('/api/admin/mail/progress')).body.active);
   const st = (await call('/api/admin/stats')).body;
-  assert.equal(st.email.sent, 2);
+  assert.equal(st.email.sent, 0); // chưa bấm gửi thì chưa có thư nào đi
   assert.equal(st.email.noEmail, 1);
 });
 
 test('gửi từng người / hàng loạt / gửi lại, thống kê', async () => {
+  // gửi lần đầu bằng nút "gửi hàng loạt"
+  assert.ok((await call('/api/admin/mail/send-bulk', { method: 'POST', json: { scope: 'unsent' } })).body.queued >= 2);
+  await waitFor(async () => !(await call('/api/admin/mail/progress')).body.active);
   const all = (await call('/api/admin/guests?perPage=100')).body.items;
   const sent = all.find((g: any) => g.email_status === 'SENT');
   assert.equal((await call(`/api/admin/guests/${sent.id}/send-email`, { method: 'POST' })).body.queued, 1); // gửi lại 1 người
   const bulk = await call('/api/admin/mail/send-bulk', { method: 'POST', json: { scope: 'unsent' } });
-  assert.ok(bulk.body.queued >= 1);
+  assert.equal(typeof bulk.body.queued, 'number'); // đã gửi hết ở trên nên có thể là 0
   await waitFor(async () => !(await call('/api/admin/mail/progress')).body.active);
   const st = (await call('/api/admin/stats')).body;
   assert.equal(st.total, all.length);
@@ -142,4 +149,12 @@ test('gửi từng người / hàng loạt / gửi lại, thống kê', async ()
   const ci = await call(`/api/admin/guests/${sent.id}/check-in`, { method: 'POST', json: {} });
   assert.equal(ci.body.guest.check_in, 'CHECKED_IN');
   assert.equal((await call(`/api/admin/guests/${sent.id}`, { method: 'DELETE' })).status, 200);
+});
+
+test('link mời theo tên không dấu, trùng tên thì thêm số', async () => {
+  const mk = async (full_name: string) => (await call('/api/admin/guests', { method: 'POST', json: { full_name, sendEmail: false } })).body.guest;
+  const a = await mk('Nguyễn Văn Ân'), b = await mk('Nguyễn Văn Ân'), c = await mk('Đỗ Thị Hương');
+  assert.equal(a.slug, 'nguyen-van-an');
+  assert.equal(b.slug, 'nguyen-van-an-2');
+  assert.equal(c.slug, 'do-thi-huong');
 });

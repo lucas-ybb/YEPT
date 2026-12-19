@@ -15,6 +15,32 @@ export function generateInviteCode(): string {
   }
 }
 
+// Đường dẫn gốc đã dùng cho trang khác, không được làm slug
+const RESERVED = new Set(['api', 'thiep', 'admin', 'login', 'invite', 'css', 'js', 'images', 'favicon-svg', 'index-html', '404-html']);
+
+/** "Nguyễn Văn Ân" -> "nguyen-van-an" */
+export function slugify(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'khach';
+}
+
+/** slug chưa ai dùng: nguyen-van-an, nguyen-van-an-2, ... */
+export function uniqueSlug(name: string, exceptId?: number): string {
+  const base = slugify(name);
+  const taken = db.prepare('SELECT id FROM guests WHERE slug = ?');
+  for (let i = 1; ; i++) {
+    const s = i === 1 ? base : `${base}-${i}`;
+    if (RESERVED.has(s)) continue;
+    const row = taken.get(s) as { id: number } | undefined;
+    if (!row || row.id === exceptId) return s;
+  }
+}
+
+// khách tạo từ bản cũ chưa có slug
+for (const g of db.prepare('SELECT id, full_name FROM guests WHERE slug IS NULL ORDER BY id').all() as { id: number; full_name: string }[]) {
+  db.prepare('UPDATE guests SET slug = ? WHERE id = ?').run(uniqueSlug(g.full_name, g.id), g.id);
+}
+
 const emptyToNull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? null : v);
 
 export const guestSchema = z.object({
@@ -39,11 +65,12 @@ export function emailTaken(email: string | null, exceptId?: number): boolean {
 
 export function createGuest(input: GuestInput, batch: string | null = null): Guest {
   const code = generateInviteCode();
+  const slug = uniqueSlug(input.full_name);
   const info = db.prepare(`INSERT INTO guests
-    (full_name, salutation, guest_role, organization, department, email, phone, content, status, check_in, checked_in_at, invite_code, import_batch)
+    (full_name, salutation, guest_role, organization, department, email, phone, content, status, check_in, checked_in_at, invite_code, slug, import_batch)
     VALUES (@full_name,@salutation,@guest_role,@organization,@department,@email,@phone,@content,@status,@check_in,
-      CASE WHEN @check_in='CHECKED_IN' THEN datetime('now') END,@code,@batch)`)
-    .run({ ...input, code, batch });
+      CASE WHEN @check_in='CHECKED_IN' THEN datetime('now') END,@code,@slug,@batch)`)
+    .run({ ...input, code, slug, batch });
   return getGuest(Number(info.lastInsertRowid))!;
 }
 
@@ -51,19 +78,23 @@ export function updateGuest(id: number, input: GuestInput): Guest | null {
   const cur = getGuest(id);
   if (!cur) return null;
   const emailChanged = (cur.email ?? null) !== input.email;
+  // Sửa tên thì đổi link theo tên mới, trừ khi link cũ đã gửi đi / đã được mở
+  const slug = cur.full_name !== input.full_name && cur.email_status === 'NOT_SENT' && !cur.viewed_at
+    ? uniqueSlug(input.full_name, id) : cur.slug;
   db.prepare(`UPDATE guests SET full_name=@full_name, salutation=@salutation, guest_role=@guest_role,
       organization=@organization, department=@department, email=@email, phone=@phone, content=@content,
-      status=@status, check_in=@check_in,
+      status=@status, check_in=@check_in, slug=@slug,
       checked_in_at = CASE WHEN @check_in='CHECKED_IN' THEN COALESCE(checked_in_at, datetime('now')) ELSE NULL END,
       email_status = CASE WHEN @emailChanged=1 THEN 'NOT_SENT' ELSE email_status END,
       email_error = CASE WHEN @emailChanged=1 THEN NULL ELSE email_error END,
       updated_at = datetime('now') WHERE id=@id`)
-    .run({ ...input, id, emailChanged: emailChanged ? 1 : 0 });
+    .run({ ...input, id, slug, emailChanged: emailChanged ? 1 : 0 });
   return getGuest(id) ?? null;
 }
 
 export const getGuest = (id: number) => db.prepare('SELECT * FROM guests WHERE id = ?').get(id) as Guest | undefined;
 export const getByCode = (code: string) => db.prepare('SELECT * FROM guests WHERE invite_code = ?').get(code) as Guest | undefined;
+export const getBySlug = (slug: string) => db.prepare('SELECT * FROM guests WHERE slug = ?').get(slug.toLowerCase()) as Guest | undefined;
 export const deleteGuest = (id: number) => db.prepare('DELETE FROM guests WHERE id = ?').run(id).changes > 0;
 
 export function setStatus(id: number, status: (typeof STATUSES)[number]) {

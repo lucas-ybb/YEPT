@@ -60,3 +60,9 @@ CREATE TABLE IF NOT EXISTS email_logs (
 if (!(db.pragma('table_info(guests)') as { name: string }[]).some((c) => c.name === 'viewed_at')) {
   db.exec('ALTER TABLE guests ADD COLUMN viewed_at TEXT');
 }
+
+// Link mời dạng /ten-khong-dau: cột slug (điền cho khách cũ chưa có)
+if (!(db.pragma('table_info(guests)') as { name: string }[]).some((c) => c.name === 'slug')) {
+  db.exec('ALTER TABLE guests ADD COLUMN slug TEXT');
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_guests_slug ON guests(slug) WHERE slug IS NOT NULL');

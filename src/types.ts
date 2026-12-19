@@ -19,6 +19,8 @@ export interface Guest {
   check_in: CheckIn;
   checked_in_at: string | null;
   invite_code: string;
+  slug: string;
+  viewed_at: string | null;
   email_status: EmailStatus;
   email_sent_at: string | null;
   email_error: string | null;

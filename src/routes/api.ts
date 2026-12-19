@@ -29,7 +29,7 @@ api.get('/public/invite/:code', (req, res) => {
   res.json({
     guest: { full_name: g.full_name, salutation: g.salutation, guest_role: g.guest_role, organization: g.organization, status: g.status, check_in: g.check_in, invite_code: g.invite_code },
     event: config.event,
-    inviteUrl: inviteUrl(g.invite_code),
+    inviteUrl: inviteUrl(g),
   });
 });
 
@@ -45,7 +45,7 @@ api.post('/public/invite/:code/status', express.json(), (req, res) => {
 api.get('/public/qr/:code.svg', async (req, res) => {
   const g = guests.getByCode(req.params.code);
   if (!g) return res.status(404).end();
-  const svg = await QRCode.toString(inviteUrl(g.invite_code), { type: 'svg', margin: 1, width: 240 });
+  const svg = await QRCode.toString(inviteUrl(g), { type: 'svg', margin: 1, width: 240 });
   res.type('image/svg+xml').set('Cache-Control', 'private, max-age=3600').send(svg);
 });
 
@@ -94,7 +94,7 @@ admin.get('/guests/export', (req, res) => {
   const rows = guests.allForExport(req.query as any).map((g) => ({
     ID: g.id, 'Họ tên': g.full_name, 'Xưng hô': g.salutation, 'Vai trò': g.guest_role, 'Tổ chức': g.organization, 'Phòng ban': g.department,
     Email: g.email ?? '', 'SĐT': g.phone, 'Nội dung': g.content, 'Xác nhận': g.status, 'Check-in': g.check_in,
-    'Trạng thái email': g.email_status, 'Mã mời': g.invite_code, 'Link mời': inviteUrl(g.invite_code),
+    'Trạng thái email': g.email_status, 'Mã mời': g.invite_code, 'Link mời': inviteUrl(g),
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -204,10 +204,11 @@ admin.post('/import/preview', upload.single('file'), (req, res) => {
 });
 
 admin.post('/import/commit', express.json({ limit: '8mb' }), (req, res) => {
-  const p = z.object({ rows: z.array(z.record(z.string())).min(1).max(importer.MAX_ROWS), autoSend: z.boolean().default(true) }).safeParse(req.body);
+  const p = z.object({ rows: z.array(z.record(z.string())).min(1).max(importer.MAX_ROWS) }).safeParse(req.body);
   if (!p.success) return validationFail(res, p.error);
   const result = importer.commit(p.data.rows);
-  const mail = p.data.autoSend && result.createdIds.length ? queue.enqueue(result.createdIds) : { queued: 0, skippedNoEmail: 0, skippedAlreadySent: 0 };
+  // Import chỉ thêm khách, không tự gửi thư: gửi bằng nút trong trang Khách mời
+  const mail = { queued: 0, skippedNoEmail: 0, skippedAlreadySent: 0 };
   res.json({ ...result, mail, progress: queue.progress() });
 });
 

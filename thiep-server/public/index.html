@@ -8,7 +8,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Thiệp mời Year End Party 2026">
 <meta property="og:description" content="Dương niên đại cát. Chạm vào biểu tượng HC để mở thiệp và xác nhận tham dự.">
-<meta property="og:image" content="__BASE_URL__/images/email-cover-2.jpg">
+<meta property="og:image" content="__BASE_URL__/images/email-cover-3.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#a3161d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -158,7 +160,7 @@ body.fr .dtx{opacity:1} /* chữ ở màn mở thiệp chỉ hiện khi font đ�
 .ag li:last-child{padding-bottom:0}
 .ag li::before{content:"";position:absolute;left:82px;top:16px;bottom:-2px;width:1.5px;background:var(--line)}
 .ag li:last-child::before{display:none}
-.ag time{font:600 17px Lora,serif;color:var(--red);text-align:end}
+.ag time{font:600 17px/18px Lora,serif;margin-top:4px;font-variant-numeric:lining-nums tabular-nums;color:var(--red);text-align:end} /* cùng khung với ô lục giác (cao 18px, cách trên 4px) để giờ nằm ngang tâm ô */
 .ag i{width:14px;height:14px;border-radius:50%;border:2px solid var(--red);background:#fff;margin-top:5px;position:relative;z-index:1}
 .ag b{display:block;font-weight:700}
 .ag span{font-size:15px;color:var(--mute)}
@@ -369,7 +371,7 @@ td:first-child,th:first-child{width:48px;color:var(--mute)}
       <div class="row"><span>Tháng 01</span><b>08</b><span>Năm 2027</span></div>
     </div>
     <div class="place">
-      <b>Sảnh tiệc chính</b>
+      <b>Phòng tiệc Sun 2 Tầng 1</b>
       <p>Trống Đồng Palace</p>
     </div>
     <a class="mapcard" href="https://maps.app.goo.gl/MrgKBbV2FJMxMvTo6" target="_blank" rel="noopener noreferrer">
@@ -878,7 +880,7 @@ $('tree').addEventListener('click',e=>{
 
 /* RSVP: link riêng ?g=TOKEN thì một chạm là xong; link chung thì nhập tên một lần */
 const qs=new URLSearchParams(location.search);
-const tok=/^[A-Za-z0-9_-]{6,40}$/.test(qs.get('g')||'')?qs.get('g'):null;
+const tok=[window.__G__,qs.get('g')].find(t=>/^[A-Za-z0-9_-]{6,40}$/.test(t||''))||null;
 let oid=localStorage.getItem('rsvp-id'),going=false,guestName=null,openOK=true;
 async function call(url,opt){const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Lỗi kết nối');return j;}
 function rsvpUI(){

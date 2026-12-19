@@ -29,12 +29,21 @@ card.post('/api/rsvp', express.json({ limit: '4kb' }), (req, res) => {
   res.json({ ok: true, name: guestName(g), going });
 });
 
+const readCard = () => fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/__BASE_URL__/g, `${config.appUrl}/thiep`);
+
 card.get(['/', '/index.html'], (req, res) => {
   // Thiệp dùng đường dẫn tương đối nên địa chỉ phải có dấu "/" sau /thiep
   const [pathname, query] = req.originalUrl.split('?');
   if (pathname === req.baseUrl) return res.redirect(301, `${req.baseUrl}/${query ? `?${query}` : ''}`);
-  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8').replace(/__BASE_URL__/g, `${config.appUrl}/thiep`);
-  res.set('Cache-Control', 'no-cache').type('html').send(html);
+  res.set('Cache-Control', 'no-cache').type('html').send(readCard());
 });
+
+/** Thiệp ở link riêng /ten-khong-dau: trỏ ảnh, nhạc, API về /thiep/ và gắn sẵn mã mời của khách */
+export function sendGuestCard(res: express.Response, inviteCode: string) {
+  const html = readCard()
+    .replace(/(src="|url\(|new Audio\('|call\(')(?=images\/|music\.mp3|api\/)/g, '$1/thiep/')
+    .replace('<head>', `<head>\n<script>window.__G__=${JSON.stringify(inviteCode)}</script>`);
+  res.set('Cache-Control', 'no-cache').type('html').send(html);
+}
 
 card.use(express.static(dir, { index: false }));

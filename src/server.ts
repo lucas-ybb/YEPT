@@ -4,7 +4,8 @@ import path from 'node:path';
 import { config, ROOT } from './config';
 import './db';
 import { api } from './routes/api';
-import { card } from './routes/card';
+import { card, sendGuestCard } from './routes/card';
+import * as guests from './services/guests';
 import { inviteUrl } from './services/mail';
 import { ensureAdminSeed } from './services/auth';
 import * as queue from './services/queue';
@@ -30,8 +31,17 @@ const adminHtml = fs.readFileSync(path.join(pub, 'admin.html'), 'utf8')
 
 app.use(express.static(pub, { index: false, maxAge: 0 }));
 // link kiểu cũ /invite/:code chuyển sang thiệp mới
-app.get('/invite/:code', (req, res) => res.redirect(inviteUrl(req.params.code)));
+app.get('/invite/:code', (req, res) => {
+  const g = guests.getByCode(req.params.code);
+  res.redirect(g ? inviteUrl(g) : '/thiep/');
+});
 app.get(['/', '/login', '/admin', '/admin/*'], (_req, res) => res.set('Cache-Control', 'no-cache').type('html').send(adminHtml));
+// link mời riêng: /nguyen-van-an
+app.get('/:slug', (req, res, next) => {
+  const g = /^[a-z0-9-]{1,80}$/i.test(req.params.slug) ? guests.getBySlug(req.params.slug) : undefined;
+  if (!g) return next();
+  sendGuestCard(res, g.invite_code);
+});
 app.use((_req, res) => res.status(404).sendFile(path.join(pub, '404.html')));
 
 app.listen(config.port, () => {

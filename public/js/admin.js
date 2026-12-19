@@ -82,7 +82,7 @@
   const state = {
     user: null, booted: false, meta: { organizations: [], mail: {} }, route: 'dashboard', authMode: 'login',
     guests: { page: 1, perPage: 10, q: '', status: '', check_in: '', email_status: '', organization: '', data: null, selected: new Set() },
-    import: { step: 1, file: null, preview: null, result: null, autoSend: true },
+    import: { step: 1, file: null, preview: null, result: null },
     progressTimer: null,
   };
 
@@ -376,7 +376,7 @@
   }
 
   function shareDialog(g) {
-    const url = `${state.appUrl}/invite/${g.invite_code}`;
+    const url = `${state.appUrl}/${g.slug}`;
     const m = openModal(`<div class="modal-h"><h3>${t('share_title')}</h3><button class="btn icon ghost" data-close>${ic('x')}</button></div>
       <div class="modal-b"><div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
         <div style="flex:1;min-width:240px"><div class="field"><label>${t('link_invite')}</label><div style="display:flex;gap:8px"><input class="inp mono" readonly value="${esc(url)}" id="lnk"><button class="btn primary" id="cp">${ic('file')}${t('copy')}</button></div></div>
@@ -479,16 +479,15 @@
           <td><b>${esc(r.data.full_name)}</b>${r.errors.length ? `<br><small style="color:var(--err)">${esc(r.errors.join('; '))}</small>` : ''}${r.warnings.length ? `<br><small style="color:var(--warn)">${esc(r.warnings.join('; '))}</small>` : ''}</td>
           <td>${esc(r.data.salutation)}</td><td>${esc(r.data.guest_role)}</td><td>${esc(r.data.organization)}</td><td>${esc(r.data.department)}</td><td>${esc(r.data.email)}</td><td>${esc(r.data.phone)}</td><td>${esc(r.data.status)}</td></tr>`).join('')}
         </tbody></table></div>
-        <div class="toolbar" style="border-top:1px solid var(--border)"><label style="display:flex;gap:8px;align-items:center;flex:1"><input type="checkbox" class="chk" id="auto" ${im.autoSend ? 'checked' : ''}> ${t('auto_send')}</label>
+        <div class="toolbar" style="border-top:1px solid var(--border)"><span style="flex:1;color:var(--muted)">${t('auto_send')}</span>
           <button class="btn" id="back">${t('back')}</button><button class="btn primary" id="go" ${s.ok ? '' : 'disabled'}>${ic('upload')}${t('do_import', { n: s.ok })}</button></div>
       </div>`;
-      $('#auto').onchange = (e) => { im.autoSend = e.target.checked; };
       $('#back').onclick = () => { im.step = 1; im.preview = null; viewImport(); };
       $('#go').onclick = async (e) => {
         const btn = e.currentTarget; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
         try {
           const okRows = p.rawRows.filter((r) => { const x = p.rows.find((y) => y.row === Number(r.__row)); return x && x.state === 'ok'; });
-          im.result = await api('/admin/import/commit', { method: 'POST', body: { rows: okRows, autoSend: im.autoSend } });
+          im.result = await api('/admin/import/commit', { method: 'POST', body: { rows: okRows } });
           im.step = 3; viewImport(); if (im.result.mail.queued) startProgressWatch();
           api('/admin/meta').then((x) => { state.meta = x; }).catch(() => {});
         } catch (err) { toast(errText(err), 'err'); btn.disabled = false; btn.innerHTML = ic('upload') + t('do_import', { n: s.ok }); }
